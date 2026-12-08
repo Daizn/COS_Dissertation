@@ -1,0 +1,188 @@
+% MTH6002 project outline, revised version (8 Dec 2026): the combined outline with the review fixes
+% (notation, computation and Markov techniques, why the error matters, P4/H2 split, new sources,
+% figure caption, timeline). Drafted with Claude.
+% BEFORE SUBMITTING:
+%  - Agree the question with Dr Wunderlich.
+%  - Rerun figure.py yourself: Figure 1 and "a preliminary run" rest on it.
+%  - Derive P1-P4 by hand. H1-H2 thresholds come from AI-run tests (H2's 2.5 w_min from an illustrative
+%    150-cell pilot: six cumulants 1.5-2.1 w_min, Markov 2.6-5.0 w_min); reset them after your own pilot.
+%  - Check in Crisostomo (2018) that the multi-strike COS was the fastest overall.
+%  - Pilot numbers are AI-run (8 Dec): P3 onset K=90, lam=1: rel. error 2.3% at T=1e-3, 46% at 1e-4,
+%    COS price exactly 0 by 1e-6. H2 grid (sigma .1/.2/.4, m -.1/-.5, delta .15/.4, K 90/100, T 1 day-1 yr):
+%    six-cumulant range error <= 1e-8 for lamT >= 1e-5 (N up to 2^14 at 1 day); fails at 1-3e-8 for
+%    lamT <= 1e-6 with delta=.4; a JP-like rare huge crash (lam=1e-5, m ~ -7, T=0.01) fails at 1.0e-7.
+%  - The Andersen-Andreasen S&P fit (m=-0.89) was dropped: it is outside the grid (four-cumulant 2.6% rel. error
+%    at K=90, 1 day). Could return as a named test case if Dr Wunderlich wants realistic parameters.
+%  - Fang-Oosterlee (2009, Sect. 3.3 / preprint) say: fine for T > 0.1; extremely short T -> add c6 or larger L.
+%  - The range is centred at c1 for ln(S_T/S0) (Fang-Oosterlee 2009, eq. 51).
+%  - Read every source you cite. Check in the papers themselves:
+%      Fang-Oosterlee (2008) Section 5.1 and footnote 5; that their 2009 Merton check is at T=1;
+%      Junike-Pankrashkin's two Merton sets (1e-4 and 1e-7 expected jumps; six cumulants cure only the first);
+%      that Matthiasson uses one Merton parameter set; that Liu et al. (2019) train on COS prices;
+%      that Carr-Wu (2003) use the T versus exponential decay of short-dated OTM prices;
+%  - Ask Dr Wunderlich how to declare AI use on the outline.
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,margin=1.3cm,top=1.1cm,bottom=1.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage[font=footnotesize,labelfont=bf,skip=2pt]{caption}
+\setlist{nosep,leftmargin=1.3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1pt}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\sect}[1]{\vspace{1pt}{\normalsize\bfseries #1}\par}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+\setlength{\abovedisplayskip}{2pt}\setlength{\belowdisplayskip}{2pt}
+\setlength{\abovedisplayshortskip}{1pt}\setlength{\belowdisplayshortskip}{1pt}
+
+\begin{center}
+{\large\bfseries The COS Method When Prices Can Jump}\hfill\llap{\footnotesize Daniel Hasani, ID: 240282923}
+\end{center}
+\vspace{-6pt}
+
+\sect{Background}
+A European \emph{put} is the right to sell a share for a fixed \emph{strike} $K$ at a fixed time $T$, its \emph{maturity}.
+If the share price is then $S_T$, it pays $(K-S_T)^+$. Its fair price today is $v=e^{-rT}\E[(K-S_T)^+]$, with $r$ the
+interest rate and $\E$ taken in a ``risk-neutral'' model, where the share grows at rate $r$ on average. In Merton's (1976)
+model, the share follows Black and Scholes' (1973) model with volatility $\sigma$, but a $\text{Poisson}(\lambda T)$ number of jumps, each
+multiplying it by $e^{J}$, $J\sim \mathcal N(m,\delta^2)$. Given $n$ jumps, $X=\ln(S_T/S_0)$ is normal, so $X$ has density
+\[
+f(x)=\sum_{n\ge0} e^{-\lambda T}\tfrac{(\lambda T)^n}{n!}\,g_n(x),\qquad
+\mu_n=\bigl(r-\tfrac12\sigma^2-\lambda(e^{m+\delta^2/2}-1)\bigr)T+nm,\qquad
+s_n^2=\sigma^2T+n\delta^2,
+\]
+where $g_n$ is the $\mathcal N(\mu_n,s_n^2)$ density: a Poisson mixture of normals. The \emph{COS method} (Fang and Oosterlee, 2008) needs only the
+characteristic function $\phi(u)=\E[e^{iuX}]$. It cuts the real line to $[a,b]$ and expands the density there in $N$ cosines:
+\[
+v_{N}=e^{-rT}{\sum_{k=0}^{N-1}}{}'\operatorname{Re}\bigl[\phi(u_k)e^{-iu_ka}\bigr]V_k,\quad
+u_k=\tfrac{k\pi}{b-a},\quad V_k=\tfrac{2}{b-a}\int_a^b(K-S_0e^x)^+\cos\bigl(u_k(x-a)\bigr)\,dx,
+\]
+where $\sum'$ halves the $k=0$ term. The usual range is $[a,b]=c_1\pm L\sqrt{c_2+\sqrt{c_4}}$ with $L=10$, where the
+\emph{cumulants} $c_1,c_2,c_4$ of $X$ are its mean, its variance and a measure of tail weight.
+\textbf{Guiding question.} \emph{Why does this range fail when prices can jump, when does it matter, and which range should be used instead?}
+
+\sect{Motivation}
+\vspace{-0.75\baselineskip}
+\begin{minipage}[t]{0.655\textwidth}
+\vspace{0pt}
+\begin{itemize}
+\item \textbf{Why option pricing.} Options insure against price moves and are valued daily. Realistic models rarely
+give simple formulas, and fitting one to quotes takes thousands of model prices.
+\item \textbf{Why COS.} It needs only $\phi$, converges exponentially in $N$ for smooth densities, and its version for many strikes at once was fastest
+overall in Crisóstomo's (2018) comparison. But a bad range fails \emph{silently}: no $N$ removes the error, and nothing warns the user.
+\item \textbf{Why Merton.} It models crashes, which Black-Scholes makes far too unlikely, and is a jump model COS
+papers test on. Its normal jumps make $X$ a mixture of normals, giving an exact series for the true price.
+\item \textbf{Why the error matters.} COS prices are benchmarks, e.g.\ to train neural-network pricers (Liu et al., 2019).
+To leading order the range error is free of $K$, so relative to price it is largest for cheap \emph{out-of-the-money} puts ($K<S_0$): at short maturity, the
+prices Carr and Wu (2003) use to detect jumps.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.325\textwidth}
+\vspace{0pt}
+\centering
+\includegraphics[width=\linewidth]{figure.pdf}
+\captionof{figure}{COS error for an at-the-money put with two jump rates and none: $L=10$, $T=0.1$, $S_0=K=100$, $r=0.05$, $\sigma=0.2$, $m=-0.1$, $\delta=0.15$.
+Grey: the $10^{-12}$ reported by Fang and Oosterlee (2008). Rarer jumps ($\lambda=0.1$) widen the range less, so COS errs more.}
+\end{minipage}
+
+\textbf{What the literature leaves open.} Fang and Oosterlee (2008) report a range error near $10^{-12}$ for $0.1\le T\le10$. For very short $T$
+they suggest a sixth cumulant or a larger $L$, and their Merton check (2009) is at $T=1$; neither paper explains how the error depends on $T$. My
+run at $T=0.1$, $\lambda=0.1$ gives $4.2\times10^{-8}$ (Figure~1); at $T=10^{-4}$ ($\lambda=1$, $K=90$) the relative error is $46\%$; by $T=10^{-6}$ the COS price is $0$. Junike and Pankrashkin
+(2022) show two Merton failures ($T=0.1$, $0.01$; $10^{-4}$, $10^{-7}$ expected jumps): a sixth cumulant cures only the first.
+Their Markov-inequality range is safe, but two cases cannot show how common failure is.
+Le Floc'h (2020) finds a larger $L$ is needed at short $T$ even without jumps (Heston's model), so I separate what jumps add. Matthíasson (2025)
+finds the usual range reliable, from one Merton parameter set.
+
+\sect{Objectives}
+\begin{enumerate}
+\item \textbf{Build and validate} a COS pricer in Python against an independent benchmark, Merton's series.
+\item \textbf{Explain the error.} Prove (P\,=\,result to prove) that it is (P1) a Poisson-weighted average of errors for normal densities, and (P2) a
+\emph{range part} free of $N$ plus a \emph{series part} that tends to $0$. Find the leading range term in closed form.
+\item \textbf{Main result: why and when the range fails} (P3). Let $\lambda>0$ and $K<S_0$, and fix $L$. Then for small enough $T$ the COS price
+is \emph{exactly zero} for every $N$, although $v$ is of order $T$. Show that Black-Scholes gives zero too, but there $v$ is exponentially small:
+the jumps make it matter. The relative error grows well before that: find the $T$ at which
+it first exceeds $1\%$. \emph{Extension}: find how fast $L$ must grow to keep a fixed relative error.
+\item \textbf{Measure and repair.} The \emph{range error} is the part free of $N$ (P2). Map where, in $\lambda$ and $T$, it exceeds $10^{-8}$. Compare
+the four-cumulant range, the six-cumulant range $c_1\pm L\sqrt{c_2+\sqrt{c_4+\sqrt{c_6}}}$ ($L=10$) and the Markov range $c_1\pm M$ (eighth moment, tolerance $10^{-8}$).
+\textbf{P4} (lemma): as $T\to0$ the last two shrink like $T^{1/8}$.
+\textbf{H1} (hypothesis): for $S_0=100$, $K=90,100$, $\sigma=0.1,0.2,0.4$, $m=-0.1,-0.5$, $\delta=0.15,0.4$, $T\in[1/365,1]$, $\lambda T\ge10^{-5}$, the six-cumulant range keeps the range error $\le10^{-8}$. \emph{New here}, to my knowledge: closed-form leading term, P3, failure map; P2 is known.
+\end{enumerate}
+
+\sect{Techniques}
+{\small
+\begin{itemize}
+\item \textbf{Conditioning.} Averaging over the number of jumps gives $f$, $\phi$ and the benchmark. COS is linear in $\phi$ (P1).
+\item \textbf{Fourier series.} Reflect the payoff at $a$ and $b$ and repeat it: this periodic function has cosine coefficients
+$V_k$. As $N\to\infty$, COS prices it instead of the payoff, so it errs only where $X$ leaves $[a,b]$ (P2; Fang and Oosterlee, 2008).
+\item \textbf{Normal tail integrals.} The leading term is $e^{-rT}S_0\,\E[(e^{X}-e^{2a-X})\mathbf 1_{X<a}]$; completing the square makes it a Poisson-weighted sum of normal distribution functions.
+\item \textbf{Small-$T$ limits.} Every cumulant of $X$ is proportional to $T$, so the range shrinks like $T^{1/4}$ ($T^{1/8}$ with six cumulants). One jump (probability $\approx\lambda T$) gives $v\approx\lambda T\,\E[(K-S_0e^J)^+]$ (P3; cf.\ Figueroa-L\'opez et al., 2012).
+\item \textbf{Markov's inequality}, $P(|X-c_1|\ge M)\le\E|X-c_1|^q/M^q$, bounds the mass outside $c_1\pm M$; choosing $M$ to make the range error
+$\le\varepsilon$ gives a guaranteed range (Junike and Pankrashkin, 2022). Moments are of order $T$, so $M\sim cT^{1/q}$ as $T\to0$ (P4).
+\item \textbf{Computation.} Range error\,=\,COS price at large $N$ (series part negligible) minus Merton's series.
+\end{itemize}
+}
+
+\sect{Anticipated table of contents}
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{3.4cm}Lr@{}}
+\toprule
+\textbf{Chapter} & \textbf{Sections} & \textbf{Words}\\
+\midrule
+Abstract & Question, main finding, main limitation (written last) & 150\\
+1\enspace Introduction & 1.1 Option pricing, crashes and Fourier methods.\ 1.2 The question and main result.\ 1.3 Contributions and what is cited.\ 1.4 Chapter map & 700\\
+2\enspace Merton's model & 2.1 Dynamics and risk-neutral drift.\ 2.2 Poisson mixture; characteristic function; cumulants.\ 2.3 Benchmark series and its truncation error & 800\\
+3\enspace The COS method & 3.1 Cosine series; worked example.\ 3.2 From density to price.\ 3.3 Three ranges: four and six cumulants, Markov (Junike-Pankrashkin).\ 3.4 Earlier tests & 1{,}000\\
+4\enspace Where the error comes from & 4.1 Mixture lemma (P1).\ 4.2 Range/series split via the reflected payoff (P2; cited, own proof).\ 4.3 Closed-form leading range term, and why it is free of $K$ & 1{,}300\\
+5\enspace Why the range fails & 5.1 The Black-Scholes case.\ 5.2 How fast the range shrinks with jumps.\ 5.3 The zero price, the true price and the 1\% onset (P3).\ 5.4 Six cumulants against Markov (P4).\ 5.5 How $L$ must grow (extension) & 1{,}200\\
+6\enspace Experiments and results & 6.1 Validation; parameter sets; decision log.\ 6.2 Closed form against measured error.\ 6.3 Failure map over $\lambda$ and $T$.\ 6.4 Comparing the three ranges (H1) & 1{,}200\\
+7\enspace Discussion and conclusion & 7.1 Which range to use, and when.\ 7.2 Limitations (one model, one payoff, small errors in money).\ 7.3 Extensions (other jump models) & 650\\
+\midrule
+Back matter & References; appendices (notation, pseudocode, parameter tables) & -\\
+\midrule
+& \multicolumn{1}{r}{\textbf{Target total}} & \textbf{7{,}000}\\
+\bottomrule
+\end{tabularx}
+}
+
+\sect{Project timeline}
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{1.85cm}LLL@{}}
+\toprule
+\textbf{When} & \textbf{Mathematics and reading} & \textbf{Code and experiments} & \textbf{Writing and milestones}\\
+\midrule
+Sem.\ A, to 6~Jan & Read Fang-Oosterlee and Junike-Pankrashkin; derive $\phi$ & Rerun and check the preliminary benchmark and COS pricer & Notation sheet; \textbf{outline}\\
+Weeks 1-2 & Le Floc'h; works citing Junike-Pankrashkin & Pilot; fix parameter sets and thresholds in a dated log & Draft Ch.~2\\
+Weeks 3-4 & Prove P1, P2; closed-form leading term. \textbf{Decide} Ch.~5/6 balance & Exp.~1 (closed form vs.\ measured) & Draft Ch.~3\\
+Weeks 5-6 & Prove P3; Figueroa-L\'opez et al.; Carr-Wu & Exp.~2 (failure map) & Draft Ch.~4\\
+Weeks 7-8 & Revise proofs; derive P4 & Exp.~3 (three ranges; H1); figures; extension of Objective~3 & Draft Ch.~5-6\\
+Week 9 & Reading for the discussion & Rerun everything from a clean copy & Draft Ch.~1 and 7\\
+Week 10 & \emph{Buffer week} & \emph{Buffer week} & Edit for structure and flow\\
+Weeks 11-12 & Final checks & Final figures; archive code and data & Edit; abstract; \textbf{submit}\\
+\bottomrule
+\end{tabularx}
+}
+
+{\small\textbf{Contingency.} The core is Objectives 1-3. If time is short I will cut, in order: the extension of Objective~3, the Markov comparison, then
+failure-map parameter sets. If P3 is not proved by week 6, I will state it with numerical evidence and weight Chapter 6 more.
+Main risk: the leading term once a reflection reaches the strike; I will use it only where this is negligible, and report where it fails. \textbf{Overlap.} Topic 2 on the project list prices Merton options by series, Monte Carlo and PDE methods. This project does not: Merton's model is only the test case, and the subject is how the COS method's truncation range fails.}
+
+{\scriptsize\textbf{Key sources.}
+F.~Black and M.~Scholes (1973), The pricing of options and corporate liabilities, \emph{J.\ Polit.\ Econ.} 81(3), 637-654;
+P.~Carr and L.~Wu (2003), What type of process underlies options? A simple robust test, \emph{J.\ Finance} 58(6), 2581-2610;
+R.~Crisóstomo (2018), Speed and biases of Fourier-based pricing choices: a numerical analysis, \emph{Int.\ J.\ Comput.\ Math.} 95(8), 1565-1582;
+F.~Fang and C.~W.~Oosterlee (2008), A novel pricing method for European options based on Fourier-cosine series expansions, \emph{SIAM J.\ Sci.\ Comput.} 31(2), 826-848; (2009), Pricing early-exercise and discrete barrier options by Fourier-cosine series expansions, \emph{Numer.\ Math.} 114(1), 27-62;
+J.~E.~Figueroa-L\'opez, R.~Gong and C.~Houdr\'e (2012), Small-time expansions of the distributions, densities, and option prices of stochastic volatility models with L\'evy jumps, \emph{Stoch.\ Process.\ Appl.} 122(4), 1808-1839;
+G.~Junike and K.~Pankrashkin (2022), Precise option pricing by the COS method---how to choose the truncation range, \emph{Appl.\ Math.\ Comput.} 421, 126935;
+F.~Le Floc'h (2020), More robust pricing of European options based on Fourier cosine series expansions, Preprint, arXiv:2005.13248;
+S.~Liu, C.~W.~Oosterlee and S.~M.~Bohte (2019), Pricing options and computing implied volatilities using neural networks, \emph{Risks} 7(1), 16;
+E.~Ó.~Matthíasson (2025), Error analysis of the COS method for options pricing, MSc thesis, Reykjavik University;
+R.~C.~Merton (1976), Option pricing when underlying stock returns are discontinuous, \emph{J.\ Financ.\ Econ.} 3(1-2), 125-144.}
+
+\end{document}

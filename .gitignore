@@ -1,4 +1,4 @@
-/build/
-/.venv/
+build/
+.venv/
 *.synctex.gz
-/reference/
+
