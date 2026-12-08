@@ -1,26 +1,3 @@
-% MTH6002 project outline, revised version (8 Dec 2026): the combined outline with the review fixes
-% (notation, computation and Markov techniques, why the error matters, P4/H2 split, new sources,
-% figure caption, timeline). Drafted with Claude.
-% BEFORE SUBMITTING:
-%  - Agree the question with Dr Wunderlich.
-%  - Rerun figure.py yourself: Figure 1 and "a preliminary run" rest on it.
-%  - Derive P1-P4 by hand. H1-H2 thresholds come from AI-run tests (H2's 2.5 w_min from an illustrative
-%    150-cell pilot: six cumulants 1.5-2.1 w_min, Markov 2.6-5.0 w_min); reset them after your own pilot.
-%  - Check in Crisostomo (2018) that the multi-strike COS was the fastest overall.
-%  - Pilot numbers are AI-run (8 Dec): P3 onset K=90, lam=1: rel. error 2.3% at T=1e-3, 46% at 1e-4,
-%    COS price exactly 0 by 1e-6. H2 grid (sigma .1/.2/.4, m -.1/-.5, delta .15/.4, K 90/100, T 1 day-1 yr):
-%    six-cumulant range error <= 1e-8 for lamT >= 1e-5 (N up to 2^14 at 1 day); fails at 1-3e-8 for
-%    lamT <= 1e-6 with delta=.4; a JP-like rare huge crash (lam=1e-5, m ~ -7, T=0.01) fails at 1.0e-7.
-%  - The Andersen-Andreasen S&P fit (m=-0.89) was dropped: it is outside the grid (four-cumulant 2.6% rel. error
-%    at K=90, 1 day). Could return as a named test case if Dr Wunderlich wants realistic parameters.
-%  - Fang-Oosterlee (2009, Sect. 3.3 / preprint) say: fine for T > 0.1; extremely short T -> add c6 or larger L.
-%  - The range is centred at c1 for ln(S_T/S0) (Fang-Oosterlee 2009, eq. 51).
-%  - Read every source you cite. Check in the papers themselves:
-%      Fang-Oosterlee (2008) Section 5.1 and footnote 5; that their 2009 Merton check is at T=1;
-%      Junike-Pankrashkin's two Merton sets (1e-4 and 1e-7 expected jumps; six cumulants cure only the first);
-%      that Matthiasson uses one Merton parameter set; that Liu et al. (2019) train on COS prices;
-%      that Carr-Wu (2003) use the T versus exponential decay of short-dated OTM prices;
-%  - Ask Dr Wunderlich how to declare AI use on the outline.
 \documentclass[10pt,a4paper]{article}
 \usepackage[a4paper,margin=1.3cm,top=1.1cm,bottom=1.2cm]{geometry}
 \usepackage{amsmath,amssymb}
