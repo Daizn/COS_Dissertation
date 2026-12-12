@@ -38,15 +38,16 @@ def cos_put(N, lam):
 
 
 N = range(4, 161, 2)
-plt.figure(figsize=(2.6, 1.3))
+plt.figure(figsize=(2.15, 0.9))
 for lam, style, name in ((0.1, "r-", r"$\lambda=0.1$"), (1, "b--", r"$\lambda=1$"), (0, "g:", "no jumps")):
     error = [abs(cos_put(n, lam) - merton_put(lam)) for n in N]
-    plt.semilogy(N, error, style, label=name)
+    plt.semilogy(N, error, style)
     print(f"{name}: error at N=160 is {error[-1]:.1e}")
 plt.axhline(1e-12, color="gray", linewidth=0.8)
-plt.ylim(1e-16, 1e2)
-plt.xlabel("number of terms $N$", fontsize=7)
-plt.ylabel("$|v_N-v|$", fontsize=7)
-plt.tick_params(labelsize=7)
-plt.legend(fontsize=6.5, loc="upper right")
+plt.ylim(1e-16, 1e3)
+plt.yticks([1e-15, 1e-10, 1e-5, 1])
+plt.xticks([0, 50, 100, 150])
+plt.xlabel("number of terms $N$", fontsize=10)
+plt.ylabel("$|v_N-v|$", fontsize=10)
+plt.tick_params(labelsize=10)
 plt.savefig(__file__.replace(".py", ".pdf"), bbox_inches="tight")
