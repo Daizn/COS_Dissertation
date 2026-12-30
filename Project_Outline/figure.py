@@ -38,7 +38,7 @@ def cos_put(N, lam):
 
 
 N = range(4, 161, 2)
-plt.figure(figsize=(2.15, 0.9))
+plt.figure(figsize=(2.9, 0.85))
 for lam, style, name in ((0.1, "r-", r"$\lambda=0.1$"), (1, "b--", r"$\lambda=1$"), (0, "g:", "no jumps")):
     error = [abs(cos_put(n, lam) - merton_put(lam)) for n in N]
     plt.semilogy(N, error, style)
@@ -48,6 +48,6 @@ plt.ylim(1e-16, 1e3)
 plt.yticks([1e-15, 1e-10, 1e-5, 1])
 plt.xticks([0, 50, 100, 150])
 plt.xlabel("number of terms $N$", fontsize=10)
-plt.ylabel("$|v_N-v|$", fontsize=10)
+plt.ylabel("price error\n($|v_N-v|$)", fontsize=10, y=0.4)
 plt.tick_params(labelsize=10)
 plt.savefig(__file__.replace(".py", ".pdf"), bbox_inches="tight")

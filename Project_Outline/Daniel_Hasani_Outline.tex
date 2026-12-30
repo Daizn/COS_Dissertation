@@ -1,5 +1,6 @@
 \documentclass[10pt,a4paper]{article}
-\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage[a4paper,margin=2cm,headheight=12pt,headsep=10pt]{geometry}
+\usepackage{fancyhdr}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs,tabularx,array}
 \usepackage{enumitem}
@@ -14,16 +15,20 @@
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\sect}[1]{\par\vspace{3pt}{\bfseries #1}\par}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
-\pagestyle{empty}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\lhead{Daniel Hasani}
+\rhead{Student ID: 240282923}
 
 \begin{document}
 
-{\Large\bfseries The COS Method When Prices Can Jump}\hfill Daniel Hasani, ID: 240282923
+{\Large\bfseries The COS Method When Prices Can Jump}
 
 \sect{Background}
 A European put is the right to sell a share at a fixed strike $K$ at maturity $T$ (in years), so it pays $(K-S_T)^+$, where
-$S_T$ is the share price at $T$ and $S_0$ is today's. Its fair price is $v=e^{-rT}\E[(K-S_T)^+]$ in a risk-neutral model, with $r$ the
-interest rate. Black and Scholes (1973) take $X=\ln(S_T/S_0)$ to be normal with variance $\sigma^2T$; Merton (1976) adds random
+$S_T$ is the share price at $T$ and $S_0$ is today's. Its fair price is $v=e^{-rT}\E[(K-S_T)^+]$ in a risk-neutral model (the share grows at
+the interest rate $r$ on average). Black and Scholes (1973) take $X=\ln(S_T/S_0)$ to be normal with variance $\sigma^2T$; Merton (1976) adds random
 jumps, Poisson with rate $\lambda$ per year, of log-size $J\sim\mathcal N(m,\delta^2)$.
 
 Many models have no simple price formula but an explicit characteristic function $\phi(u)=\E[e^{iuX}]$. The \emph{COS}
@@ -31,38 +36,39 @@ Many models have no simple price formula but an explicit characteristic function
 integrates it against the payoff to get a price $v_N$. Each coefficient is roughly a multiple of
 $\E[\cos(u_k(X-a))]=\operatorname{Re}[\phi(u_k)e^{-iu_ka}]$, $u_k=k\pi/(b-a)$, so only $\phi$ is needed. The standard interval is
 $c_1\pm L\sqrt{c_2+\sqrt{c_4}}$, $L=10$, where $c_1,c_2,c_4$ are the mean, variance and fourth cumulant (a measure of tail weight) of $X$.
-They report errors around $10^{-12}$ for $0.1\le T\le10$; under Merton's model they can be larger (Figure~1).
+They report errors around $10^{-12}$ for $0.1\le T\le10$; under Merton's model they can be larger (Figure~1). The interval can
+be too narrow to include a jump, and COS then misses part of the price.
 
 \textbf{Guiding question.} \emph{Why and when does the standard interval fail under jumps, and what should replace it?}
 
 \sect{Motivation}
 \begin{minipage}[t]{0.47\textwidth}
 \begin{itemize}
-\item \textbf{Why COS.} Fitting a model to market quotes takes thousands of prices. Multi-strike COS was the fastest
-of the Fourier methods in Crisóstomo (2018).
+\item \textbf{Why COS.} Fitting a model to market quotes takes thousands of prices. Multi-strike COS was the
+fastest Fourier method in Crisóstomo (2018).
 \item \textbf{Why Merton.} Under Black-Scholes a one-day fall like October 1987's (about $20\%$) is extremely unlikely; jumps allow it.
 Merton's price is also an exact series, so the COS error can be measured.
-\item \textbf{Raising $N$ does not help.} In Figure~1 the $\lambda=0.1$ error stays at $4.2\times10^{-8}$.
+\item \textbf{Raising $N$ does not help.} In Figure~1 each error falls, then flattens: at $4.2\times10^{-8}$ for $\lambda=0.1$.
+\item \textbf{Raising $L$ costs terms.} One day out (below, $\lambda=0.1$), getting within $10^{-8}$ of the large-$N$ price takes about 260 terms for $L=30$, 90 for $L=10$.
 \end{itemize}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.51\textwidth}
 \centering
 \raisebox{\dimexpr\ht\strutbox-\height}{\includegraphics{figure.pdf}}
-\captionof{figure}{Put with $S_0=K=100$, $r=0.05$, $T=0.1$, $L=10$, $\sigma=0.2$, $m=-0.1$, $\delta=0.15$; solid $\lambda=0.1$,
-dashed $\lambda=1$, dotted no jumps, grey $10^{-12}$.}
+\captionof{figure}{COS error for a put. Solid red: rare jumps ($\lambda=0.1$). Dashed blue: frequent ($\lambda=1$). Dotted green: no jumps.
+Grey: $10^{-12}$. $S_0=K=100$, $r=0.05$, $T=0.1$, $L=10$, $\sigma=0.2$, $m=-0.1$, $\delta=0.15$.}
 \end{minipage}
 
 \begin{itemize}
-\item \textbf{Short maturities.} Near maturity, a put with $K$ well below $S_0$ gets most of its value from possible jumps; Carr and Wu (2003)
+\item \textbf{Short maturities.} \looseness=-1 Near maturity, a put with $K$ well below $S_0$ gets most of its value from possible jumps; Carr and Wu (2003)
 use such prices to detect jumps. One trading day out ($T=1/252$, $K=90$, rest as Figure~1), COS is $8\%$ low for $\lambda=0.1$ and $52\%$ low
-for $\lambda=0.01$, where its implied volatility (the matching Black-Scholes $\sigma$) is $46.0\%$, not $48.2\%$. These prices are below a
+for $\lambda=0.01$, where its implied volatility (the matching Black-Scholes $\sigma$) is $46.0\%$ instead of $48.2\%$. These prices are below a
 cent; my concern is COS as a reference price.
-\item \textbf{A larger $L$ costs terms:} here about 260 for $L=30$ but 90 for $L=10$ ($\lambda=0.1$, series error below $10^{-8}$).
 \end{itemize}
 
-\textbf{What the literature leaves open.} Fang and Oosterlee suggest a sixth cumulant or larger $L$ for very short $T$, but test
-Merton's model only at $T=1$ (2009). Junike and Pankrashkin (2022) show why the interval can fail: it misses the part of
-the density a jump creates. Six cumulants cure one of their two Merton failures, but two cases cannot show how often it fails. Le Floc'h (2020)
+\textbf{What the literature leaves open.} Fang and Oosterlee suggest adding a sixth cumulant to the interval, or a larger $L$, for very short $T$, but test
+Merton's model only at $T=1$ (2009). Junike and Pankrashkin (2022) explain this failure
+and show it in two Merton cases. Six cumulants cure one, but two cases cannot show how often it happens. Le Floc'h (2020)
 removes short-maturity errors in Heston's model by re-centring the interval; mine is centred that way, so I study its width.
 Matthíasson (2025) concludes that cumulant intervals are reliable, from one Merton parameter set. I found no closed
 form or map for Merton's interval error.
@@ -70,16 +76,15 @@ form or map for Merton's interval error.
 \sect{Objectives}
 \begin{enumerate}
 \item \textbf{Build and validate} a COS pricer in Python against Merton's series, over parameter sets fixed in advance.
-\item \textbf{Explain the error:} prove it is an interval error free of $N$ plus a series error that vanishes as $N\to\infty$ (known; Fang and
-Oosterlee, 2008; Le Floc'h, 2020). Find the main interval term ($X<a$) as a sum over jumps.
+\item \textbf{Explain the error:} prove it is a series error that vanishes as $N\to\infty$ plus an interval error free of $N$ (known; Fang and
+Oosterlee, 2008; Le Floc'h, 2020). Sum the main interval term ($X<a$ if $m<0$) over jump counts.
 \item \textbf{Short maturity:} for $K<S_0$, use this sum to find the $T$ below which the relative error exceeds $1\%$ (about 2.6 trading
 days in the $\lambda=0.1$ example above). Then prove that, for fixed $L$ and small enough $T$, the COS price is $0$ for all $N$, while the true
 price is of order $T$ with jumps but exponentially small without.
 \item \textbf{Map and repair:} map where, in $\lambda$ and $T$, the interval error exceeds $10^{-8}$. Compare error and $N$ for a larger $L$,
 six cumulants ($c_1\pm L\sqrt{c_2+\sqrt{c_4+\sqrt{c_6}}}$, $c_6$ the sixth) and Junike and Pankrashkin's Markov interval. \emph{Hypothesis:} six cumulants
-with $L=10$ keep it below $10^{-8}$ for $S_0=100$, $80\le K\le120$, $0\le r\le0.05$, $\sigma,\delta\in[0.1,0.4]$, $|m|\le0.75$, $T$ from one trading
-day to a year and $10^{-5}\le\lambda T\le3$. Rarer jumps widen the interval less: in a pilot
-at $\lambda T=10^{-6}$ the error reaches $1.2\times10^{-8}$, so I will locate where the hypothesis breaks.
+with $L=10$ keep it below $10^{-8}$ for the values on page 2, where $\lambda T\ge10^{-5}$. Rarer jumps can
+break this: in a pilot at $\lambda T=10^{-6}$ the error reaches $1.2\times10^{-8}$, so I will find the limit.
 \end{enumerate}
 
 \sect{Techniques}
@@ -104,7 +109,7 @@ Abstract & Question, main finding, main limitation (written last) & 150\\
 6\enspace Experiments and results & 6.1 Validation and parameter log.\ 6.2 Closed form against measured error.\ 6.3 Failure map.\ 6.4 Comparing the intervals: error and number of terms & 1{,}200\\
 7\enspace Discussion and conclusion & 7.1 Which interval to use, and when.\ 7.2 Limitations (one model, one payoff, errors small in money).\ 7.3 Other jump models & 650\\
 \midrule
-Back matter & References; AI declaration; appendices (notation, pseudocode, parameter tables) & -\\
+Back matter & References; Declaration; appendices (notation, parameter tables) & \\
 & \multicolumn{1}{r}{\textbf{Target total}} & \textbf{7{,}000}\\
 \bottomrule
 \end{tabularx}
@@ -121,10 +126,13 @@ Weeks 5-6 & 1\% onset and zero price; Carr-Wu; Figueroa-L\'opez et al. & Exp.~2:
 Week 7 & Markov interval; revise proofs & Exp.~3: comparing intervals & Draft Ch.~5\\
 Week 8 & Reading for the discussion & Figures for Ch.~6; stretch goal if on time & Draft Ch.~6\\
 Week 9 & Check citations against sources & Rerun everything from a clean copy & Draft Ch.~1 and 7; word count\\
-Week 10 & \emph{Buffer week} & \emph{Buffer week} & Edit structure and flow\\
-Weeks 11-12 & Final checks & Final figures; archive code and data & Abstract; AI declaration; \textbf{submit}\\
+Week 10 & Buffer week & Buffer week & Edit structure and flow\\
+Weeks 11-12 & Final checks & Final figures; archive code & Abstract; \textbf{submit}\\
 \bottomrule
 \end{tabularx}
+
+\sect{Values used in Objective 4}
+$S_0=100$, $80\le K\le120$, $0\le r\le0.05$, $\sigma,\delta\in[0.1,0.4]$, $|m|\le0.75$, $10^{-5}\le\lambda T\le3$, and $T$ from one trading day to one year.
 
 \sect{Key sources}
 {\setlength{\parskip}{0pt}
