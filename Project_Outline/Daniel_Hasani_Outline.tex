@@ -35,8 +35,8 @@ Many models have no simple price formula but an explicit characteristic function
 (Fourier-cosine) \emph{method} (Fang and Oosterlee, 2008) writes the density of $X$ on an interval $[a,b]$ as a sum of $N$ cosines, whose
 coefficients come directly from $\phi$, and integrates it against the payoff to get a price $v_N$. The standard interval is
 $c_1\pm L\sqrt{c_2+\sqrt{c_4}}$, $L=10$, where $c_1,c_2,c_4$ are the mean, variance and fourth cumulant (a measure of tail weight) of $X$.
-Fang and Oosterlee report errors around $10^{-12}$ for $0.1\le T\le10$, but the interval can be too narrow to include a jump, and COS
-then misses part of the price (Figure~1). A wider interval can avoid this but needs more terms.
+Fang and Oosterlee report errors around $10^{-12}$ for $0.1\le T\le10$, but the interval can miss moves caused
+by jumps, so COS loses part of the price (Figure~1). A wider one needs more terms.
 
 \textbf{Guiding question.} \emph{Why and when does the standard interval fail under jumps, and what should replace it?}
 
@@ -54,42 +54,48 @@ Merton's price is also an exact series, so the COS error can be measured.
 \begin{minipage}[t]{0.51\textwidth}
 \centering
 \raisebox{\dimexpr\ht\strutbox-\height}{\includegraphics{figure.pdf}}
-\captionof{figure}{COS error for a put. Solid red: rare jumps ($\lambda=0.1$). Dashed blue: frequent ($\lambda=1$). Dotted green: no jumps.
+\captionof{figure}{COS error for a put. Solid red: rare jumps ($\lambda=0.1$). Dashed blue: frequent ($\lambda=1$). Dotted green:
+no jumps (rounding).
 Grey: $10^{-12}$. $S_0=K=100$, $r=0.05$, $T=0.1$, $L=10$, $\sigma=0.2$, $m=-0.1$, $\delta=0.15$.}
 \end{minipage}
 
 \begin{itemize}
-\item \textbf{Rare jumps do worse.} Here they widen the interval less but are as large, so each is likelier to miss it.
+\item \textbf{Rare jumps do worse here.} They widen the interval less but are as large, so more likely to miss it. Most of the interval error on
+the red curve comes from two jumps adding up to a move outside it.
 \item \textbf{Why a small error matters.} COS prices are used as reference values, e.g.\ to train neural networks (Liu et al., 2019),
-and nothing in the output shows a missed jump. One trading day out ($T=1/252$, $K=90$, rest as Figure~1), COS is $8\%$ low for
-$\lambda=0.1$ and $52\%$ for $\lambda=0.01$, on prices below a cent.
+and nothing in the output warns of this error. One trading day out ($T=1/252$, $K=90$, rest as Figure~1), one jump is enough: COS is
+$8\%$ low for $\lambda=0.1$ and $52\%$ for $\lambda=0.01$, on prices below a cent.
 \end{itemize}
 
-\textbf{What the literature leaves open.} Fang and Oosterlee suggest adding a sixth cumulant to the interval, or a larger $L$, for very short $T$, but report
-Merton results only at $T=1$ (2009). Junike and Pankrashkin (2022) explain this failure
-and show it in two Merton cases. Six cumulants cure one, but two cases cannot show how often it happens. Le Floc'h (2020)
-removes the error in a two-day Heston example by re-centring the interval; mine is centred that way, so I study its width.
-Matthíasson (2025) concludes that cumulant intervals are reliable, from one Merton parameter set. I found no closed
-form or map for Merton's interval error.
+\textbf{What the literature leaves open.} Short maturities are a known weak point. Fang and Oosterlee suggest a larger $L$ or a sixth
+cumulant there, but report Merton results only at $T=1$ (2009). Junike and Pankrashkin (2022) explain the failure and show it in two
+Merton cases, of which a sixth cumulant cures one; two cases cannot show how often it happens. Matthíasson (2025) concludes that
+cumulant intervals are reliable, but from one Merton parameter set. I found no formula for Merton's interval error, and no map of it
+across $\lambda$ and $T$.
 
 \sect{Objectives}
 \begin{enumerate}
 \item \textbf{Build and validate} a COS pricer in Python against Merton's series, over parameter sets fixed in advance.
 \item \textbf{Explain the error:} prove it is a series error that vanishes as $N\to\infty$ plus an interval error free of $N$ (known; Fang and
-Oosterlee, 2008; Le Floc'h, 2020). Find a formula for the main interval error that adds up the effect of one jump, two jumps and so on, to show which cause it.
-\item \textbf{Short maturity:} for $K<S_0$, use it to find the $T$ below which the relative error exceeds $1\%$ (2.6 trading days
-for $\lambda=0.1$ above). Prove that, for fixed $L$ and small $T$, COS gives $0$ but the true price is of order $T$.
-\item \textbf{Map:} show where, in $\lambda$ and $T$, the interval error exceeds $10^{-8}$.
-\item \textbf{Compare fixes:} compare error and terms needed for $L=30$, six cumulants ($c_1\pm L\sqrt{c_2+\sqrt{c_4+\sqrt{c_6}}}$, $c_6$ the sixth) and a Markov interval (below). \emph{Hypothesis:} six cumulants with $L=10$ keep it below $10^{-8}$ for the values on
-page 2. Rarer jumps can break this (a pilot gives $1.2\times10^{-8}$ at $\lambda T=10^{-6}$); I will find the limit.
+Oosterlee, 2008; Le Floc'h, 2020). Find a formula for its main part, from $X<a$ if $m<0$, that adds up the effect of one jump, two jumps and so on, to show which cause it.
+\item \textbf{Short maturity:} for $K<S_0$, use it to find the $T$ below which the error exceeds $1\%$ of the price (2.6 trading days
+for $K=90$, $\lambda=0.1$ above). As a limiting result, prove that for fixed $L$ the COS price is $0$ once $T$ is small enough (0.01
+trading days here), while the true price is of order $T$.
+\item \textbf{Map:} show where, in $\lambda$ and $T$, the interval error exceeds $10^{-8}$, first with Figure~1's other values,
+then with those on page 2. I chose $10^{-8}$ because it is far above both rounding error and the reported $10^{-12}$.
+\item \textbf{Compare fixes:} compare error and terms needed for $L=30$, six cumulants
+($c_1\pm L\sqrt{c_2+\sqrt{c_4+\sqrt{c_6}}}$, $c_6$ the sixth) and a Markov interval (below). \emph{Hypothesis:} six cumulants with
+$L=10$ keep it below $10^{-8}$ for the values on page 2. Rarer jumps can break this (a pilot gives $1.2\times10^{-8}$ at
+$\lambda T=10^{-6}$); I will find the limit.
 \end{enumerate}
 
 \sect{Techniques}
-\textbf{Conditioning.} Given the number of jumps, $X$ is normal; averaging over that number gives the exact price and the COS error.
-\textbf{Fourier series.} A cosine series repeats: outside $[a,b]$ it mirrors the payoff instead of following it. So with many terms the only
+\textbf{Conditioning.} Given the number of jumps, $X$ is normal; averaging over that number gives the price and the COS error.
+\textbf{Fourier series.} A cosine series repeats: outside $[a,b]$ it mirrors the payoff instead of following it. With many terms the only
 error comes from $X$ landing outside, and normal tail integrals measure it. \textbf{Small-time limits.} As $T\to0$ the interval shrinks
-like $T^{1/4}$ but jumps keep their size, so eventually it misses every jump that gives the put its value (Carr and Wu, 2003; Figueroa-L\'opez et
-al., 2012). \textbf{Markov's inequality} bounds the chance of $X$ leaving an interval, so its width can be chosen to keep the error within a tolerance
+like $T^{1/4}$ but jumps do not, so it eventually misses
+every jump that gives the put its value (Carr and Wu, 2003; Figueroa-L\'opez et
+al., 2012). \textbf{Markov's inequality} bounds the chance of $X$ leaving an interval, so its width can meet a set tolerance
 (Junike and Pankrashkin, 2022).
 
 \newpage
@@ -129,7 +135,7 @@ Weeks 11-12 & Final checks & Final figures; archive code & Abstract; \textbf{sub
 \bottomrule
 \end{tabularx}
 
-\sect{Values used in Objective 5}
+\sect{Values used in Objectives 4 and 5}
 $S_0=100$, $80\le K\le120$, $0\le r\le0.05$, $\sigma,\delta\in[0.1,0.4]$, $|m|\le0.75$, $10^{-5}\le\lambda T\le3$, and $T$ from one trading day to one year.
 
 \sect{Key sources}
